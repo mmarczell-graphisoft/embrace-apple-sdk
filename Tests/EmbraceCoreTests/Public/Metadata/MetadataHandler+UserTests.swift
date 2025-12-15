@@ -2,7 +2,9 @@
 //  Copyright © 2023 Embrace Mobile, Inc. All rights reserved.
 //
 
+import EmbraceCommonInternal
 import EmbraceStorageInternal
+import OpenTelemetryApi
 import TestSupport
 import XCTest
 
@@ -98,6 +100,113 @@ final class MetadataHandler_UserTests: XCTestCase {
         XCTAssertNil(handler.userName)
         XCTAssertNil(handler.userIdentifier)
         XCTAssertNil(handler.userEmail)
+    }
+
+    func test_setProperties_mapToOpenTelemetry() {
+        let handler = MetadataHandler(
+            storage: storage,
+            sessionController: sessionController,
+            syncronizationQueue: MockQueue()
+        )
+
+        handler.userName = "example"
+        handler.userIdentifier = "my-example-identifier"
+        handler.userEmail = "example@example.com"
+
+        let userName = storage.fetchMetadata(
+            key: SemanticConventions.User.name.rawValue,
+            type: .resource,
+            lifespan: .permanent
+        )
+        XCTAssertNotNil(userName)
+        XCTAssertEqual(userName!.value, "example")
+
+        let userId = storage.fetchMetadata(
+            key: SemanticConventions.User.id.rawValue,
+            type: .resource,
+            lifespan: .permanent
+        )
+        XCTAssertNotNil(userId)
+        XCTAssertEqual(userId!.value, "my-example-identifier")
+
+        let userEmail = storage.fetchMetadata(
+            key: SemanticConventions.User.email.rawValue,
+            type: .resource,
+            lifespan: .permanent
+        )
+        XCTAssertNotNil(userEmail)
+        XCTAssertEqual(userEmail!.value, "example@example.com")
+    }
+
+    func test_setProperties_otelMappingCanBeCleared_Individually() throws {
+        let handler = MetadataHandler(
+            storage: storage,
+            sessionController: sessionController,
+            syncronizationQueue: MockQueue()
+        )
+
+        handler.userName = "example"
+        handler.userIdentifier = "my-example-identifier"
+        handler.userEmail = "example@example.com"
+
+        handler.userName = nil
+        let userName = storage.fetchMetadata(
+            key: SemanticConventions.User.name.rawValue,
+            type: .resource,
+            lifespan: .permanent
+        )
+        XCTAssertNil(userName)
+
+        handler.userIdentifier = nil
+        let userId = storage.fetchMetadata(
+            key: SemanticConventions.User.id.rawValue,
+            type: .resource,
+            lifespan: .permanent
+        )
+        XCTAssertNil(userId)
+
+        handler.userEmail = nil
+        let userEmail = storage.fetchMetadata(
+            key: SemanticConventions.User.email.rawValue,
+            type: .resource,
+            lifespan: .permanent
+        )
+        XCTAssertNil(userEmail)
+    }
+
+    func test_setProperties_otelMappingCanBeCleared_AllTogether() throws {
+        let handler = MetadataHandler(
+            storage: storage,
+            sessionController: sessionController,
+            syncronizationQueue: MockQueue()
+        )
+
+        handler.userName = "example"
+        handler.userIdentifier = "my-example-identifier"
+        handler.userEmail = "example@example.com"
+
+        handler.clearUserProperties()
+
+        let userName = storage.fetchMetadata(
+            key: SemanticConventions.User.name.rawValue,
+            type: .resource,
+            lifespan: .permanent
+        )
+        XCTAssertNil(userName)
+
+        let userId = storage.fetchMetadata(
+            key: SemanticConventions.User.id.rawValue,
+            type: .resource,
+            lifespan: .permanent
+        )
+        XCTAssertNil(userId)
+
+        let userEmail = storage.fetchMetadata(
+            key: SemanticConventions.User.email.rawValue,
+            type: .resource,
+            lifespan: .permanent
+        )
+        XCTAssertNil(userEmail)
     }
 
 }

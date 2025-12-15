@@ -7,6 +7,7 @@ import Foundation
 #if !EMBRACE_COCOAPOD_BUILDING_SDK
     import EmbraceCommonInternal
     import EmbraceStorageInternal
+    import OpenTelemetryApi
 #endif
 
 @objc extension MetadataHandler {
@@ -21,7 +22,8 @@ import Foundation
         }
         set {
             synchronizationQueue.async {
-                self.update(key: .name, value: newValue)
+                self.update(key: UserResourceKey.name, value: newValue)
+                self.update(key: SemanticConventions.User.name, value: newValue)
             }
         }
     }
@@ -36,7 +38,8 @@ import Foundation
         }
         set {
             synchronizationQueue.async {
-                self.update(key: .email, value: newValue)
+                self.update(key: UserResourceKey.email, value: newValue)
+                self.update(key: SemanticConventions.User.email, value: newValue)
             }
         }
     }
@@ -52,6 +55,7 @@ import Foundation
         set {
             synchronizationQueue.async {
                 self.update(key: .identifier, value: newValue)
+                self.update(key: SemanticConventions.User.id, value: newValue)
             }
         }
     }
@@ -61,6 +65,12 @@ import Foundation
     public func clearUserProperties() {
         synchronizationQueue.async {
             self.storage?.removeAllMetadata(keys: UserResourceKey.allValues, lifespan: .permanent)
+            self.storage?.removeAllMetadata(
+                keys: [
+                    SemanticConventions.User.name.rawValue,
+                    SemanticConventions.User.email.rawValue,
+                    SemanticConventions.User.id.rawValue
+                ], lifespan: .permanent)
         }
     }
 }
@@ -87,6 +97,26 @@ extension MetadataHandler {
     private func remove(_ key: UserResourceKey) {
         do {
             try remove(key: key.rawValue, type: .customProperty, lifespan: .permanent)
+        } catch {
+            Embrace.logger.warning("An error occurred when removing this user resource key: \(key)")
+        }
+    }
+
+    private func update(key: SemanticConventions.User, value: String?) {
+        if let value = value {
+            do {
+                try addMetadata(key: key.rawValue, value: value, type: .resource, lifespan: .permanent)
+            } catch {
+                Embrace.logger.warning("Unable to update user metadata!")
+            }
+        } else {
+            remove(key)
+        }
+    }
+
+    private func remove(_ key: SemanticConventions.User) {
+        do {
+            try removeResource(key: key.rawValue, lifespan: .permanent)
         } catch {
             Embrace.logger.warning("An error occurred when removing this user resource key: \(key)")
         }
